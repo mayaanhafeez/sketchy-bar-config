@@ -9,5 +9,6 @@ return {
   popup_opacity = 0.85,
   workspace_count = 9,
   hyprspace = "/opt/homebrew/bin/hyprspace",
+  tailscale = "/usr/local/bin/tailscale",
   colors = require("colors"),
 }

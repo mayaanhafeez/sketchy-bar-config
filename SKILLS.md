@@ -569,6 +569,8 @@ same state a click would:
 | `btop_launch` | same as clicking the CPU widget |
 | `bluetooth_settings` | same as clicking the Bluetooth widget |
 | `calendar_open` | opens Calendar, as clicking the clock does |
+| `tailscale_popup_toggle` | toggles the Tailscale panel |
+| `tailscale_update` | re-reads Tailscale state into the bar logo (the panel fires it after each action) |
 
 The bindings live in `~/.skhdrc` (outside this repo) as
 `alt + ctrl - w : sketchybar --trigger wifi_popup_toggle`, and so on for `v`, `a`, `p`,

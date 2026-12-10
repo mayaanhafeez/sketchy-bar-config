@@ -5,6 +5,7 @@ all: metrics displays
 	(cd agents_panel && $(MAKE)) >/dev/null
 	(cd volume_panel && $(MAKE)) >/dev/null
 	(cd calendar_panel && $(MAKE)) >/dev/null
+	(cd tailscale_panel && $(MAKE)) >/dev/null
 
 metrics: metrics.c
 	$(CC) -O2 -Wall -Wextra $< -o $@

@@ -23,6 +23,7 @@ sbar.bar({
 sbar.add("event", "hyprspace_workspace_change")
 sbar.add("event", "hyprspace_windows_change")
 sbar.add("event", "amphetamine_toggle")
+sbar.add("event", "tailscale_update")
 
 local monitor = create_layout(false)
 local laptop = create_layout(true)
@@ -31,6 +32,7 @@ local popup_events = {
   wifi_popup_toggle = "wifi", volume_popup_toggle = "volume",
   agents_popup_toggle = "agents",
   calendar_popup_toggle = "calendar",
+  tailscale_popup_toggle = "tailscale",
 }
 for event, kind in pairs(popup_events) do
   sbar.add("event", event)

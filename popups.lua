@@ -83,7 +83,7 @@ end
 function M.native(owner, kind, laptop, bind_click)
   local process = kind .. "_panel"
   local others = {}
-  for _, name in ipairs({ "wifi_panel", "volume_panel", "agents_panel", "calendar_panel" }) do
+  for _, name in ipairs({ "wifi_panel", "volume_panel", "agents_panel", "calendar_panel", "tailscale_panel" }) do
     if name ~= process and name ~= "volume_panel" then others[#others + 1] = name end
   end
   -- One process-table scan, not one pkill process per other panel.
@@ -102,8 +102,10 @@ function M.native(owner, kind, laptop, bind_click)
       .. " --assets " .. quote(config .. "/assets") .. " --provider claude"
   elseif kind == "volume" then
     flags = flags .. " --switcher /opt/homebrew/bin/SwitchAudioSource"
+  elseif kind == "tailscale" then
+    flags = flags .. " --tailscale " .. quote(settings.tailscale)
   end
-  local width = kind == "agents" and (laptop and 320 or 340) or (laptop and 340 or 380)
+  local width = (kind == "agents" or kind == "tailscale") and (laptop and 320 or 340) or (laptop and 340 or 380)
   if kind == "calendar" then width = laptop and 260 or 280 end
   local command = quote(config .. "/helpers/" .. process .. "/bin/" .. process) .. flags
     .. " --font " .. quote(settings.font)
@@ -234,7 +236,7 @@ function M.battery(owner)
   function p.toggle()
     if p.open then p.close(); return end
     M.close()
-    sbar.exec("pkill -x '(wifi_panel|agents_panel|calendar_panel)' >/dev/null 2>&1; "
+    sbar.exec("pkill -x '(wifi_panel|agents_panel|calendar_panel|tailscale_panel)' >/dev/null 2>&1; "
       .. volume_binary .. " --hide >/dev/null 2>&1 &")
     p.open = true
     active = p

@@ -146,7 +146,7 @@ local volume = sbar.add("item", "volume", {
   label = { string = "--%", color = c.volume },
   update_freq = 30,
 })
--- Right items grow leftward: coffee · agents · volume · battery · network…
+-- Right items grow leftward: tailscale · coffee · agents · volume · battery · network…
 local icon_width = laptop and 26 or 32
 local function gap(name)
   return sbar.add("item", name, {
@@ -206,8 +206,76 @@ end)
 -- Only one subscriber, even with both screen profiles loaded.
 if not laptop then coffee:subscribe("amphetamine_toggle", toggle_coffee) end
 
+-- Tailscale, left of the cup. No Nerd Font has the mark, so the panel binary
+-- draws it as @2x PNGs in this theme's colours, one per state, sized to the
+-- item's own box: a background image pins to the item's left edge and ignores
+-- padding, so the centring has to be baked into the canvas.
+local tailscale_installed = io.open(settings.tailscale, "r")
+if tailscale_installed then tailscale_installed:close() end
+local tailscale_gap = gap("tailscale.gap")
+local tailscale = sbar.add("item", "tailscale", {
+  position = "right", width = icon_width,
+  drawing = tailscale_installed ~= nil,
+  icon = { drawing = false }, label = { drawing = false },
+  background = { drawing = true, color = c.transparent, image = { drawing = false, scale = 0.5 } },
+  updates = true, update_freq = 10,
+})
+tailscale_gap:set({ drawing = tailscale_installed ~= nil })
+local logo_dir = os.getenv("HOME") .. "/.cache/sketchybar/tailscale"
+local logo_size = laptop and 13 or 16
+local logos, logo_specs = {}, ""
+for state, color in pairs({ on = c.active, off = c.muted, alert = c.warning }) do
+  -- The colour is in the name so a theme switch can never show a cached image.
+  local name = string.format("%s-%d-%08x", state, logo_size, color)
+  logos[state] = logo_dir .. "/" .. name .. ".png"
+  logo_specs = logo_specs .. string.format(" %s=0x%08x", name, color)
+end
+local tailscale_state, tailscale_app_up, logos_ready, tailscale_busy = "off", true, false, false
+local function paint_tailscale()
+  if not logos_ready then return end
+  tailscale:set({ background = { image = { drawing = true, string = logos[tailscale_state] } } })
+end
+local function refresh_tailscale()
+  if not tailscale_installed or tailscale_busy then return end
+  sbar.exec(quote(settings.tailscale) .. " status --json --peers=false 2>/dev/null", function(status)
+    -- Anything but JSON means the app itself isn't running: show it as off.
+    tailscale_app_up = type(status) == "table"
+    local backend = tailscale_app_up and status.BackendState or ""
+    tailscale_state = backend == "Running" and "on"
+      or ((backend == "NeedsLogin" or backend == "NeedsMachineAuth") and "alert" or "off")
+    paint_tailscale()
+  end)
+end
+local function render_logos()
+  if not tailscale_installed then return end
+  sbar.exec(quote(config .. "/helpers/tailscale_panel/bin/tailscale_panel") .. " --render-icons " .. quote(logo_dir)
+    .. string.format(" --size %d --canvas %dx%d", logo_size, icon_width, panel_height) .. logo_specs,
+    function(output)
+      logos_ready = tostring(output):match("ok") ~= nil
+      refresh_tailscale()
+    end)
+end
+-- Right click is the quick switch: down when up, up when down. A node that
+-- needs logging in, or an app that isn't running, can't come up from the CLI,
+-- so those hand over to the app.
+local function toggle_tailscale()
+  if tailscale_busy then return end
+  if tailscale_state == "alert" or not tailscale_app_up then sbar.exec("open -a Tailscale"); return end
+  tailscale_busy = true
+  sbar.exec(quote(settings.tailscale) .. (tailscale_state == "on" and " down" or " up") .. " >/dev/null 2>&1",
+    function()
+      tailscale_busy = false
+      refresh_tailscale()
+    end)
+end
+local open_tailscale = popups.native(tailscale, "tailscale", laptop, false)
+tailscale:subscribe("mouse.clicked", function(env)
+  if env.BUTTON == "right" then toggle_tailscale() else open_tailscale() end
+end)
+tailscale:subscribe({ "routine", "system_woke", "tailscale_update" }, refresh_tailscale)
+
 sbar.add("bracket", "system", {
-  coffee.name, agents.name, volume.name, battery.name, network.name, cpu.name, memory.name,
+  tailscale.name, coffee.name, agents.name, volume.name, battery.name, network.name, cpu.name, memory.name,
 }, { background = { drawing = true } })
 
 local function open_btop()
@@ -300,7 +368,8 @@ network:subscribe({ "routine", "wifi_change", "system_woke" }, update_network)
 local assigned_displays
 return {
   popups = { cpu = open_htop, memory = open_btop, battery = battery_popup.toggle,
-    wifi = open_wifi, volume = open_volume, agents = open_agents, calendar = open_calendar },
+    wifi = open_wifi, volume = open_volume, agents = open_agents, calendar = open_calendar,
+    tailscale = open_tailscale },
   set_displays = function(displays)
     local value = #displays > 0 and table.concat(displays, ",") or "31"
     if value == assigned_displays then return end
@@ -311,6 +380,7 @@ return {
     refresh_spaces()
     update_clock()
     refresh_coffee()
+    render_logos()
     refresh_agents()
     update_metrics()
     update_battery()

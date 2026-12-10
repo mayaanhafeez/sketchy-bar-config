@@ -11,7 +11,7 @@ local refresh_spaces
 
 refresh_spaces = function()
   sbar.exec(hyprspace .. " list-workspaces --focused", function(output)
-    focused_workspace = output:match("%S+") or focused_workspace
+    focused_workspace = output:match("^%s*(%d+)%s*$") or focused_workspace
 
     for _, sid in ipairs(workspace_ids) do
       local selected = sid == focused_workspace
@@ -27,7 +27,7 @@ refresh_spaces = function()
     for workspace = 6, 9 do
       local sid = tostring(workspace)
       sbar.exec(hyprspace .. " list-windows --workspace " .. sid .. " --count", function(count)
-        local visible = sid == focused_workspace or tonumber(count) > 0
+        local visible = sid == focused_workspace or (tonumber(count) or 0) > 0
         spaces[sid]:set({ drawing = visible })
         paddings[sid]:set({ drawing = visible })
       end)
