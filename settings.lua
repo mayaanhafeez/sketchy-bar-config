@@ -8,7 +8,7 @@ return {
   corner_radius = 5,
   popup_opacity = 0.85,
   workspace_count = 9,
-  hyprspace = "/opt/homebrew/bin/hyprspace",
+  omniwmctl = "/opt/homebrew/bin/omniwmctl",
   tailscale = "/usr/local/bin/tailscale",
   colors = require("colors"),
 }

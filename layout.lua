@@ -71,11 +71,15 @@ local function paint_spaces()
   end
 end
 local function refresh_spaces()
-  sbar.exec(settings.hyprspace .. " list-workspaces --all --format '%{workspace}|%{workspace-is-focused}'", function(output)
+  sbar.exec(settings.omniwmctl .. " query workspaces", function(output)
+    -- OmniWM not running or restarting: keep the last known state.
+    if type(output) ~= "table" or not output.ok then return end
     present = {}
-    for id, active in output:gmatch("([^\n|]+)|(%a+)") do
-      present[id] = true
-      if active == "true" then focused = id end
+    for _, workspace in ipairs(output.result.payload.workspaces) do
+      local id = workspace.rawName
+      -- 1-4 always show, like Hyprspace's persistent-workspaces; the rest only with windows.
+      present[id] = tonumber(id) <= 4 or workspace.counts.total > 0
+      if workspace.isCurrent then focused = id end
     end
     paint_spaces()
   end)
@@ -87,7 +91,7 @@ for index = 1, settings.workspace_count do
     drawing = index <= 5,
     icon = { string = id .. ":", padding_left = workspace_inset, padding_right = laptop and 3 or 4, color = c.lavender },
     label = { string = "", padding_right = workspace_inset, color = c.lavender },
-    click_script = settings.hyprspace .. " workspace " .. id,
+    click_script = settings.omniwmctl .. " command switch-workspace " .. id,
   })
   item:subscribe("mouse.entered", function() item:set({ icon = { color = c.hover }, label = { color = c.hover } }) end)
   item:subscribe("mouse.exited", paint_spaces)

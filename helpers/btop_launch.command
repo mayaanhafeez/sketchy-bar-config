@@ -15,7 +15,7 @@ export PATH="/opt/homebrew/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
 REX=$(command -v rex) ||
   REX="$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
 
-rex_windows() { hyprspace list-windows --monitor all --app-bundle-id com.superlogical.rex --format '%{window-id}' 2>/dev/null | sort; }
+rex_windows() { omniwmctl query windows --bundle-id com.superlogical.rex 2>/dev/null | jq -r '.result.payload.windows[]?.id' | sort; }
 rex_sessions() { "$REX" ls --json 2>/dev/null | jq -r '.sessions[].session_id' | sort; }
 
 wins_before=$(rex_windows)
@@ -54,7 +54,7 @@ for _ in $(seq 30); do
 done
 
 close_rex_window() { # Rex's Close Window acts on the window it used last, so focus it first.
-  hyprspace focus --window-id "$1" && sleep 0.2 &&
+  omniwmctl window focus "$1" >/dev/null && sleep 0.2 &&
     osascript -e 'tell application "Rex" to perform "client.window.close"'
 }
 
@@ -70,8 +70,8 @@ comm -13 <(echo "$sess_before") <(rex_sessions) | grep -vx "$popup" | while read
   "$REX" kill "$s" >/dev/null 2>&1
 done
 
-# Hyprspace centers a window it floats; the config tiles Rex windows on creation.
-hyprspace layout floating --window-id "$win"
+# The OmniWM config tiles Rex windows on creation; its init.luau centers a window that becomes floating.
+omniwmctl window toggle-floating "$win" >/dev/null
 
 # Tie the window and the session together: whichever goes first takes the other.
 (
